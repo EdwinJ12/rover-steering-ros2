@@ -1,0 +1,9 @@
+# PLACEHOLDER geometry - replace with your rover's measured dimensions.
+rover_steering:
+  ros__parameters:
+    mode: ackermann        # ackermann | four_wheel | crab | pivot
+    axle_spacing: 0.30     # m, front/rear axle distance from the middle axle
+    half_track: 0.25       # m, centreline to wheel
+    max_wheel_speed: 1.0   # m/s, all wheels are scaled down together above this
+    cmd_timeout: 0.5       # s, wheels stop if cmd_vel goes silent
+    publish_rate: 20.0     # Hz

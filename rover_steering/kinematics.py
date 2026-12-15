@@ -149,3 +149,37 @@ def compute_wheel_commands(
             k = max_wheel_speed / peak
             commands = [WheelCommand(c.name, c.steer_angle, c.speed * k) for c in commands]
     return commands
+
+
+def estimate_body_twist(
+    wheels: Sequence[Wheel], commands: Sequence[WheelCommand]
+) -> Tuple[float, float, float, float]:
+    """Inverse kinematics: what motion do the wheels actually produce?
+
+    Least-squares fit of a rigid-body twist (Vx, Vy, W) to the wheel velocity
+    vectors. Returns (Vx, Vy, W, scrub) where ``scrub`` is the RMS residual in
+    m/s: how much the wheels fight each other. 0 means a perfect no-slip fit.
+    """
+    n = len(wheels)
+    if n == 0 or n != len(commands):
+        raise ValueError("wheels and commands must be non-empty and the same length")
+    mx = [c.speed * math.cos(c.steer_angle) for c in commands]
+    my = [c.speed * math.sin(c.steer_angle) for c in commands]
+    xb = sum(w.x for w in wheels) / n
+    yb = sum(w.y for w in wheels) / n
+    mxb = sum(mx) / n
+    myb = sum(my) / n
+    denom = sum((w.x - xb) ** 2 + (w.y - yb) ** 2 for w in wheels)
+    if denom < EPS:
+        raise ValueError("wheel layout is degenerate")
+    W = sum(
+        (my[i] - myb) * (wheels[i].x - xb) - (mx[i] - mxb) * (wheels[i].y - yb)
+        for i in range(n)
+    ) / denom
+    Vx = mxb + W * yb
+    Vy = myb - W * xb
+    sq = sum(
+        (mx[i] - (Vx - W * wheels[i].y)) ** 2 + (my[i] - (Vy + W * wheels[i].x)) ** 2
+        for i in range(n)
+    )
+    return Vx, Vy, W, math.sqrt(sq / n)

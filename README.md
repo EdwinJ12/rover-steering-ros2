@@ -61,20 +61,39 @@ ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.5}, angular: {z:
 ros2 topic echo /wheel_steer_angles
 ```
 
+## Simulation
+
+`rover_steering/sim.py` closes the loop with a simulated rover body (pure Python, tested). It models steering joints with a finite slew rate, recovers the body motion the wheels actually produce, and integrates the pose.
+
+![simulation](docs/simulation.svg)
+
+The scripted drive above goes through all four modes. The right plot is the interesting part: if the rover drives while its wheels are still turning to a new angle, the wheels fight each other (peak scrub about 0.29 m/s). Holding drive until every wheel is aligned ("steer first, then drive") cuts that to about 0.004 m/s. Reproduce it with `python tools/simulate.py`.
+
+To watch it in RViz (kinematic model only, no physics):
+
+```bash
+ros2 launch rover_steering sim.launch.py
+# then publish steering_mode / cmd_vel as above, or use teleop_twist_keyboard
+# RViz: fixed frame "odom", add TF and the odom topic
+```
+
 ## Tests
 
 ```bash
 python -m pytest -q
 ```
 
-27 tests cover: straight and reverse driving, zero command, Ackermann geometry (rear straight, inner > outer, all wheel axes meeting at one point on the rear axle), 4-wheel counter-steer symmetry, crab parallelism, pivot tangency, angle limits, speed saturation and input validation. CI runs them on every push.
+38 tests cover: straight and reverse driving, zero command, Ackermann geometry (rear straight, inner > outer, all wheel axes meeting at one point on the rear axle), 4-wheel counter-steer symmetry, crab parallelism, pivot tangency, angle limits, speed saturation and input validation, forward/inverse kinematics round-trip, and the simulator (distance, in-place pivot, diagonal crab, steer-first gating). CI runs them on every push.
 
 ## Status and roadmap
 
 - [x] Kinematics core, unit tested
 - [x] ROS 2 node, launch file, parameters, watchdog
-- [ ] Test the node end to end in a ROS 2 Humble workspace (the node itself has not been exercised yet)
+- [x] Kinematic simulator with steering slew and steer-first gating, unit tested
+- [x] `sim_node` (odometry + TF) for RViz
+- [ ] Test `steering_node` and `sim_node` end to end in a ROS 2 Humble workspace (neither has been run yet)
 - [ ] Gazebo simulation with a six-wheel model and `ros2_control` steering/drive controllers
+- [ ] Steer-first gating on the real controller (needs steering-angle feedback; currently only in the simulator)
 - [ ] Rocker-bogie suspension model and wheel-slip analysis
 - [ ] Hardware interface to the rover's ESP32 controllers
 - [ ] Odometry from wheel feedback

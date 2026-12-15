@@ -25,6 +25,7 @@ setup(
     entry_points={
         "console_scripts": [
             "steering_node = rover_steering.steering_node:main",
+            "sim_node = rover_steering.sim_node:main",
         ],
     },
 )

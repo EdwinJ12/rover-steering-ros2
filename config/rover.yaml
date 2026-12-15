@@ -7,3 +7,11 @@ rover_steering:
     max_wheel_speed: 1.0   # m/s, all wheels are scaled down together above this
     cmd_timeout: 0.5       # s, wheels stop if cmd_vel goes silent
     publish_rate: 20.0     # Hz
+
+rover_sim:
+  ros__parameters:
+    axle_spacing: 0.30     # keep identical to rover_steering
+    half_track: 0.25
+    max_steer_rate: 1.5    # rad/s per steering joint
+    steer_first: true      # hold drive until wheels are aligned
+    rate: 50.0

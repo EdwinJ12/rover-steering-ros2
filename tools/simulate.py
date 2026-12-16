@@ -48,14 +48,22 @@ _, scrub_free = run(False)
 fig, (a, b) = plt.subplots(1, 2, figsize=(13, 5))
 for mode in COLORS:
     pts = [(x, y) for x, y, m in path if m is mode]
-    a.plot(*zip(*pts), ".", ms=2, color=COLORS[mode], label=mode.value)
+    pts = pts[:: max(1, len(pts) // 60)] + pts[-1:]  # thin the path: keeps the SVG small
+    if len(set(pts)) == 1:
+        a.plot(*pts[0], "o", ms=7, color=COLORS[mode], label=mode.value)
+    else:
+        a.plot(*zip(*pts), "-", lw=2.5, color=COLORS[mode], label=mode.value)
 a.set_aspect("equal")
 a.set_title("Rover path (top view, start at origin)")
 a.set_xlabel("x (m)")
 a.set_ylabel("y (m)")
-a.legend(markerscale=6)
+a.legend()
 a.grid(alpha=0.3)
 
+peak_gated = max(s for _, s in scrub_gated)
+peak_free = max(s for _, s in scrub_free)
+scrub_free = scrub_free[::3]
+scrub_gated = scrub_gated[::3]
 b.plot(*zip(*scrub_free), color="#c53030", lw=1, label="drive while steering")
 b.plot(*zip(*scrub_gated), color="#2f855a", lw=1.6, label="steer first, then drive")
 b.set_title("Wheel scrub (RMS wheel conflict)")
@@ -66,7 +74,6 @@ b.grid(alpha=0.3)
 
 os.makedirs("docs", exist_ok=True)
 fig.savefig("docs/simulation.svg", bbox_inches="tight")
-fig.savefig("/tmp/sim_preview.png", bbox_inches="tight", dpi=80)
-print(f"peak scrub  steer-first: {max(s for _, s in scrub_gated):.4f} m/s")
-print(f"peak scrub  free:        {max(s for _, s in scrub_free):.4f} m/s")
+print(f"peak scrub  steer-first: {peak_gated:.4f} m/s")
+print(f"peak scrub  free:        {peak_free:.4f} m/s")
 print("wrote docs/simulation.svg")
